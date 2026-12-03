@@ -17,14 +17,15 @@
 
 ## 주요 파일
 
-| 파일                           | 용도                                            |
-| ------------------------------ | ----------------------------------------------- |
-| `functions/formatTime.ts`      | 시간 포맷팅 (예: "14:30")                       |
-| `functions/formatCreatedAt.ts` | 생성 시각 포맷팅 (예: "2024년 3월 21일")        |
-| `functions/formatPostedAt.ts`  | 게시 시각 포맷팅 (상대시간, 예: "2시간 전")     |
-| `functions/convertLink.ts`     | URL 문자열 → 링크 객체 변환                     |
-| `styles/flex.ts`               | Flex 레이아웃 CSS 헬퍼 (row, column, center 등) |
-| `index.ts`                     | 공개 export                                     |
+| 파일                                 | 용도                                            |
+| ------------------------------------ | ----------------------------------------------- |
+| `functions/formatTime.ts`            | 시간 포맷팅 (예: "14:30")                       |
+| `functions/formatCreatedAt.ts`       | 생성 시각 포맷팅 (예: "2024년 3월 21일")        |
+| `functions/formatPostedAt.ts`        | 게시 시각 포맷팅 (상대시간, 예: "2시간 전")     |
+| `functions/convertLink.ts`           | URL 문자열 → 링크 객체 변환                     |
+| `functions/isCrossOriginMutation.ts` | 교차 출처 변경 요청 판별 (CSRF 방어)            |
+| `styles/flex.ts`                     | Flex 레이아웃 CSS 헬퍼 (row, column, center 등) |
+| `index.ts`                           | 공개 export                                     |
 
 ## AI 에이전트 안내
 

@@ -1,8 +1,15 @@
+import isCrossOriginMutation from '@maru/utils/functions/isCrossOriginMutation';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtDecode } from 'jwt-decode';
 
 export const middleware = (request: NextRequest) => {
+  if (request.nextUrl.pathname.startsWith('/api')) {
+    return isCrossOriginMutation(request.method, request.headers)
+      ? new NextResponse(null, { status: 403 })
+      : NextResponse.next();
+  }
+
   const refreshToken = request.cookies.get('refreshToken');
   if (!refreshToken?.value) {
     return NextResponse.redirect(new URL('/', request.url));
@@ -26,6 +33,7 @@ export const middleware = (request: NextRequest) => {
 
 export const config = {
   matcher: [
+    '/api/:path*',
     '/form/:path*',
     '/notice/:path*',
     '/faq/:path*',
