@@ -1,148 +1,74 @@
-<!-- Parent: ../../AGENTS.md -->
-<!-- Generated: 2026-03-21 -->
-
 # ui
 
 ## 개요
 
-`@maru/ui`는 마루 프로젝트의 재사용 가능한 UI 컴포넌트 라이브러리입니다.
-입력창, 버튼, 드롭다운, 테이블, 모달, 토스트 등 애플리케이션 전반에서 필요한 컴포넌트를 제공합니다.
-`@maru/design-system`의 색상/폰트, `@maru/hooks`의 로직, `@maru/icon`의 아이콘을 조합하여 일관성 있는 UI를 구성합니다.
+`@maru/ui`는 두 앱이 공유하는 Emotion 기반 React UI 컴포넌트 패키지입니다. `@maru/design-system`(토큰), `@maru/hooks`, `@maru/icon`, `@maru/utils`(`flex`, `formatTime`)를 조합합니다. 빌드 단계 없이 `index.ts` 소스를 그대로 export합니다.
 
-**핵심 책임:**
+## 구조
 
-- UI 컴포넌트 구현 (입력, 버튼, 드롭다운, 테이블, 모달 등)
-- 컴포넌트 스타일 관리 (design-system 토큰 사용)
-- 폼 상태 및 이벤트 처리 (hooks 활용)
+`src/{폴더}/{Component}.tsx`에 컴포넌트를 default export로 두고 `index.ts`에서 이름을 붙여 재export합니다. 전체 export 목록은 `index.ts`가 기준입니다.
 
-## 주요 파일 및 컴포넌트
+| 폴더          | `index.ts` export                                                                                  | 비고                                                                                |
+| ------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `Button/`     | `Button`, `TextButton`, `UnderlineButton`, `type ButtonStyleType`                                  | `Button.style.ts`(스타일 맵), `Button.type.ts`(타입)                                |
+| `Input/`      | `Input`, `SearchInput`, `CellInput`, `ButtonInput`, `PreviewInput`, `CheckInput`, `TimeLimitInput` | `Input.type.ts`의 `InputProps`를 공유. `FormInput`, `ConditionalMessage`는 미export |
+| `CheckBox/`   | `CheckBox`                                                                                         |                                                                                     |
+| `Radio/`      | `Radio`                                                                                            |                                                                                     |
+| `RadioGroup/` | `RadioGroup`                                                                                       |                                                                                     |
+| `Dropdown/`   | `Dropdown`, `SubDropdown`                                                                          | `useBooleanState`, `useOutsideClick` 사용                                           |
+| `Textarea/`   | `Textarea`                                                                                         | 폴더 내 `ConditionalMessage`는 미export                                             |
+| `Table/`      | `Th`, `Td`                                                                                         | `Table.type.ts`(`TableProps`, `TableStyleType`)                                     |
+| `Flex/`       | `Row`, `Column`                                                                                    | `Flex.type.ts`(`FlexProps`)                                                         |
+| `Text/`       | `Text`                                                                                             | `fontType: keyof typeof font`                                                       |
+| `Modal/`      | `Modal`                                                                                            |                                                                                     |
+| `Confirm/`    | `Confirm`                                                                                          |                                                                                     |
+| `Toast/`      | `Toast`                                                                                            | 상태는 `@maru/hooks`의 `useToast`, 렌더는 앱 `Provider.tsx`                         |
+| `Loader/`     | `Loader`                                                                                           | `react-spinners/ClipLoader`                                                         |
+| `Switch/`     | `Switch`                                                                                           |                                                                                     |
 
-| 디렉토리    | 컴포넌트                                                                                        | 용도                           |
-| ----------- | ----------------------------------------------------------------------------------------------- | ------------------------------ |
-| `Button/`   | Button, TextButton, UnderlineButton                                                             | 버튼 (스타일 변형 3가지)       |
-| `Input/`    | Input, SearchInput, FormInput, CellInput, ButtonInput, PreviewInput, CheckInput, TimeLimitInput | 입력 필드 (8가지 변형)         |
-| `CheckBox/` | CheckBox                                                                                        | 체크박스                       |
-| `Radio/`    | Radio, RadioGroup                                                                               | 라디오 버튼                    |
-| `Dropdown/` | Dropdown, SubDropdown                                                                           | 드롭다운 (중첩 지원)           |
-| `Textarea/` | Textarea, ConditionalMessage                                                                    | 텍스트 영역                    |
-| `Table/`    | Th, Td                                                                                          | 테이블 셀                      |
-| `Flex/`     | Row, Column                                                                                     | Flex 레이아웃 헬퍼             |
-| `Text/`     | Text                                                                                            | 텍스트 래퍼 (폰트 스타일 적용) |
-| `Modal/`    | Modal                                                                                           | 모달 대화상자                  |
-| `Confirm/`  | Confirm                                                                                         | 확인 대화상자                  |
-| `Toast/`    | Toast                                                                                           | 토스트 알림                    |
-| `Loader/`   | Loader                                                                                          | 로딩 표시기                    |
-| `Switch/`   | Switch                                                                                          | 토글 스위치                    |
+## 컨벤션
 
-## AI 에이전트 안내
+- 스타일은 `@emotion/styled`의 `styled.*`로 파일 하단에 `Styled{Name}`으로 정의하고, 변형은 `@emotion/react`의 `css` 맵으로 나눕니다(예: `Button.style.ts`의 `getButtonStyle[styleType]`).
+- variant 값은 대문자 문자열 유니온입니다. 예: `ButtonStyleType` = `'PRIMARY' | 'SECONDARY' | 'TERTIARY' | 'QUATERNARY' | 'DELETE' | 'DISABLED' | 'WARNING'`, `ButtonSize` = `'LARGE' | 'MEDIUM' | 'SMALL'`, `ButtonIcon` = `'NONE' | 'ADD_ICON' | 'SHORTCUTS_ICON' | 'CLIP_ICON'`.
+- 동적 레이아웃 값(`width`, `gap`, `color` 등)은 `style` prop으로 넘기고, 고정 스타일만 styled 템플릿에 둡니다.
+- 레이아웃은 `@maru/utils`의 `flex({ ... })`를 styled 템플릿 안에서 사용합니다.
 
-### 작업 시 주의사항
+`apps/user/src/components/main/NoticeModal/NoticeModal.tsx`에서 발췌:
 
-1. **컴포넌트 구조**: 각 컴포넌트는 독립적 폴더에 위치.
+```tsx
+<Row justifyContent="space-between" alignItems="center">
+  <Text fontType="H2" color={color.gray900}>
+    원서제출 관련 공지사항입니다.
+  </Text>
+  <IconClose onClick={onClose} color={color.gray600} width={36} height={36} cursor="pointer" />
+</Row>
+...
+<Row justifyContent="flex-end" gap={12}>
+  <Button size="SMALL" styleType="SECONDARY" width={180} onClick={handleSuppressAndClose}>
+    하루 동안 보지 않기
+  </Button>
+  <Button size="SMALL" styleType="PRIMARY" width={88} onClick={handleConfirm}>
+    보러가기
+  </Button>
+</Row>
+```
 
-   ```
-   Button/
-   ├── Button.tsx (메인 컴포넌트)
-   ├── Button.type.ts (타입 정의)
-   └── Button.style.ts (스타일)
-   ```
+## 새 컴포넌트 추가
 
-2. **디자인 시스템 사용**: `@maru/design-system`의 color, font 필수 사용.
+1. `src/{Name}/{Name}.tsx` 작성, default export (props 타입이 여러 파일에서 공유되면 `{Name}.type.ts`로 분리)
+2. `index.ts`에 `export { default as {Name} } from './src/{Name}/{Name}';` 추가
+3. 공유 타입을 외부에 노출해야 하면 `export type { ... }`로 함께 export
 
-   ```tsx
-   import { color, font } from '@maru/design-system';
+## 작업 시 주의사항
 
-   const ButtonStyle = css`
-     ${font.btn1}
-     color: ${color.white};
-     background-color: ${color.maruDefault};
-   `;
-   ```
+- **props는 명시적으로 구조분해해서 필요한 것만 하위 요소로 전달합니다.** 예를 들어 `Button`은 `ButtonHTMLAttributes`를 타입으로 받지만 `onClick`, `style`, `disabled` 외의 속성(`type` 등)은 버튼에 전달하지 않고, `Text`도 `className`/`onClick`을 버립니다. 새 prop을 추가할 때 타입만 넓히고 전달을 빠뜨리지 않도록 하세요(`TimeLimitInput`이 `value`를 전달하지 않던 버그가 최근 수정됨).
+- `Button`은 `styleType === 'DISABLED'`이면 자동으로 `disabled`가 됩니다. 비활성화가 필요한 입력 컴포넌트(`ButtonInput`, `TimeLimitInput`)는 `disabled` prop을 사용합니다.
+- 앱 일부가 `@maru/ui/src/...`를 직접 import합니다(admin `FairForm`의 `FormInput`, user `NoticeModal`/`VolunteerModal`의 `Row`/`Column`/`Text`/`Button`). 파일 경로를 옮기거나 이름을 바꾸면 이 import도 함께 수정해야 합니다.
+- 이 패키지에는 `'use client'` 지시어가 없습니다. 앱에서 클라이언트 컴포넌트 안에서 사용하세요.
+- `Toast`의 `onClose` prop은 타입에만 있고 컴포넌트 내부에서 사용하지 않습니다. 제거는 `useToast`의 타이머가 처리합니다.
+- 의존 방향은 `ui` → `design-system`, `hooks`, `icon`, `utils`만 허용됩니다. 다른 패키지가 `@maru/ui`를 import하면 순환이 생깁니다.
+- 의존성: `@emotion/react`, `@emotion/styled`, `react-spinners`, `@types/react-datepicker`, `@maru/*` 4개(dependencies), `react`, `react-dom`(peerDependencies). `@types/react-datepicker`는 현재 소스에서 사용하지 않습니다.
 
-3. **Hook 통합**: 입력, 토스트, 드롭다운 등에서 `@maru/hooks` 활용.
-   - useDebounceInput: 검색 입력
-   - useToast: 토스트 표시
-   - useOutsideClick: 드롭다운 닫기
+## 검증
 
-4. **아이콘 사용**: `@maru/icon`의 컴포넌트를 import하여 버튼, 입력 등에 삽입.
-
-   ```tsx
-   import { IconSearch } from '@maru/icon';
-
-   export function SearchInput() {
-     return <IconSearch /> + <input />;
-   }
-   ```
-
-5. **Emotion CSS-in-JS**: 모든 스타일은 Emotion으로 작성.
-   - styled 컴포넌트 또는 css 함수 사용
-   - classNames 대신 css props 선호
-
-6. **타입 안전성**: 각 컴포넌트의 props를 `.type.ts` 파일에서 정의.
-
-   ```tsx
-   // Button.type.ts
-   export type ButtonStyleType = 'primary' | 'secondary' | 'outline';
-
-   export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-     styleType?: ButtonStyleType;
-     disabled?: boolean;
-   }
-   ```
-
-7. **접근성**: form 요소의 label, aria-\* 속성 필수.
-   - Input: id, name, type 명시
-   - CheckBox/Radio: htmlFor, id 일치
-   - Modal/Confirm: role, aria-label
-
-### 의존성
-
-| 패키지                    | 유형           | 버전         | 용도                |
-| ------------------------- | -------------- | ------------ | ------------------- |
-| `@maru/design-system`     | dependency     | workspace:\* | 색상, 폰트 토큰     |
-| `@maru/hooks`             | dependency     | workspace:\* | Custom hooks        |
-| `@maru/icon`              | dependency     | workspace:\* | SVG 아이콘          |
-| `@maru/utils`             | dependency     | workspace:\* | 유틸리티 함수       |
-| `@emotion/react`          | dependency     | ^11.14.0     | CSS-in-JS           |
-| `@emotion/styled`         | dependency     | ^11.14.1     | styled 컴포넌트     |
-| `react-spinners`          | dependency     | ^0.13.8      | 로딩 애니메이션     |
-| `@types/react-datepicker` | dependency     | ^6.2.0       | 날짜 입력 타입      |
-| `react`                   | peerDependency | ^18.0.0      | React 페이지 제공자 |
-| `react-dom`               | peerDependency | ^18.0.0      | DOM 렌더링          |
-
-**다운스트림 의존:**
-
-- 모든 앱(`admin`, `user`) — UI 컴포넌트 사용
-
-### 추천 작업 흐름
-
-**새 컴포넌트 추가:**
-
-1. 새 폴더 생성 `/src/{ComponentName}/`
-2. `{ComponentName}.type.ts`에서 타입 정의
-3. `{ComponentName}.tsx`에서 컴포넌트 구현
-4. design-system 색상/폰트 사용
-5. `index.ts`에서 export 추가
-6. `pnpm lint`로 TypeScript, ESLint 검증
-
-**기존 컴포넌트 수정:**
-
-1. 스타일 변경: `.style.ts` 또는 컴포넌트 내 css 함수 수정
-2. props 추가: `.type.ts`에서 타입 정의 후 컴포넌트에 반영
-3. 동작 변경: hooks 추가/수정 또는 이벤트 핸들러 변경
-4. 수정 후 앱에서 렌더링 확인
-
-**컴포넌트 테스트:**
-
-- Input: 입력값 변경, 유효성 검사 메시지 표시
-- Button: 클릭 이벤트 발생, disabled 상태
-- Dropdown: 열기/닫기, 항목 선택, 중첩 드롭다운
-- Modal/Confirm: 열기/닫기, 버튼 동작
-- Toast: 자동 사라짐, 다중 토스트 표시
-
-### 주의: 의존성 순환 방지
-
-- `ui` → `design-system`, `hooks`, `icon`, `utils` (OK)
-- `design-system` ↛ `ui` (역방향 금지)
-- `hooks` ↛ `ui` (역방향 금지, hooks는 순수 로직만)
-- `icon` ↛ `design-system`, `hooks` (금지)
+테스트 러너는 없습니다. `packages/` 변경 시 `.claude/hooks/verify.sh`가 두 앱의 `lint` + `check-types`를 실행합니다.
