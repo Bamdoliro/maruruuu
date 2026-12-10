@@ -1,379 +1,204 @@
-<!-- Parent: ../../AGENTS.md -->
-<!-- Generated: 2026-03-21 -->
-
 # admin
 
-마루 어드민 페이지는 부산소프트웨어마이스터고등학교의 입학전형 시스템을 관리하는 Next.js 앱입니다. 관리자는 원서, 공지사항, FAQ, 메시지, 공정관리, 등록 관리 등을 처리합니다.
+부산소프트웨어마이스터고등학교 입학전형 시스템 마루의 어드민 Next.js 앱입니다. 관리자가 원서, 공지사항, FAQ, 단체 메시지, 입학 설명회, 입학 등록원, 분석, 일정을 관리합니다.
 
-## 개요
+**스택**: Next.js 14 (App Router), React 18, TypeScript 5.5.4, Axios, React Query, Jotai, Emotion, `@toss/use-overlay`
+**인증**: 백엔드가 발급하는 HttpOnly 쿠키(`accessToken`, `refreshToken`). 클라이언트 코드에서 토큰을 직접 읽거나 저장하지 않습니다.
 
-**마루(Maru)**: 부산소프트웨어마이스터고등학교 입학전형 관리 시스템
-**역할**: 학교 관리자가 학생 원서, 공지, FAQ, 메시지, 공정관리, 등록 현황을 관리하는 어드민 포탈
-**스택**: Next.js 14, React 18, TypeScript, Axios, React Query, Jotai, Emotion styled-components
-**인증**: JWT 기반 (Access Token + Refresh Token)
+## 스크립트
+
+| 명령          | 내용                                       |
+| ------------- | ------------------------------------------ |
+| `dev`         | `next dev`                                 |
+| `build`       | `next build`                               |
+| `start`       | `next start -p 3001`                       |
+| `lint`        | `next lint --max-warnings 0` (경고도 실패) |
+| `check-types` | `tsc --noEmit`                             |
+
+테스트 러너는 없습니다. 변경 후 검증은 루트의 `.claude/hooks/verify.sh`(영향받는 앱의 lint + check-types, `--build`로 빌드 포함)를 사용합니다.
 
 ## 주요 파일
 
-- `package.json` - 프로젝트 메타데이터 및 의존성
-- `src/middleware.ts` - 라우트 보호 (refresh-token 쿠키 확인)
-- `src/apis/instance/instance.ts` - Axios 인스턴스 및 인터셉터 (토큰 갱신 로직)
-- `src/constants/common/constant.ts` - 라우트, 쿼리 키, 토큰 상수
-- `src/app/layout.tsx` - 루트 레이아웃 (Providers, QueryClient, Styled Components)
-- `src/app/page.tsx` - 로그인 페이지 (`/`)
-- `tsconfig.json` - TypeScript 설정 (Next.js 프리셋, `@/*` 경로 alias)
+- `next.config.js` - `/api/:path*` → `${NEXT_PUBLIC_BASE_URL}/:path*` rewrite, 이미지 `remotePatterns`, 보안 헤더, `transpilePackages`(`@maru/*`), `compiler.emotion`
+- `src/middleware.ts` - `/api` 교차 출처 변경 요청 차단 + 보호 라우트의 `refreshToken` 쿠키 검사
+- `src/apis/instance/instance.ts` - Axios 인스턴스 `maru`, `maruAdmin`과 401 재발급 인터셉터
+- `src/constants/common/constant.ts` - `KEY`(쿼리 키), `ROUTES`, `EMPTY_VALUE`
+- `src/app/layout.tsx` - 서버 컴포넌트. 쿠키 존재 여부로 `initialLoggedIn` 계산 후 `StyledComponentsRegistry` > `QueryClientProvider` > `Provider` 로 감쌈
+- `src/components/Provider.tsx` - Jotai `Provider`, `@maru/hooks`의 `AuthStateProvider`, `OverlayProvider`, `GlobalStyle`, 전역 토스트(`@maru/ui`의 `Toast` + `useToast`)
+- `src/services/QueryClientProvider.tsx` - `QueryClient`(`refetchOnWindowFocus: false`), 개발 모드에서 Devtools
+- `src/layouts/AppLayout.tsx` - `SideBar` + 본문 `Section` 레이아웃 (`forwardRef`로 스크롤 컨테이너 ref 전달 가능)
 
-## 하위 디렉토리
+환경 변수는 `NEXT_PUBLIC_BASE_URL` 하나만 `next.config.js`에서 사용합니다.
 
-### src/app
-
-**라우팅**: Next.js 14 App Router 기반
-
-| 경로                | 설명                                             | 인증 필수 |
-| ------------------- | ------------------------------------------------ | --------- |
-| `/`                 | 로그인 페이지 (LoginContent)                     | No        |
-| `/form`             | 원서 목록 및 검색                                | Yes       |
-| `/form/[id]`        | 원서 상세 정보 (학생정보, 성적, 문서, 상태 관리) | Yes       |
-| `/notice`           | 공지사항 목록                                    | Yes       |
-| `/notice/create`    | 공지사항 작성                                    | Yes       |
-| `/notice/[id]`      | 공지사항 상세                                    | Yes       |
-| `/notice/edit/[id]` | 공지사항 수정                                    | Yes       |
-| `/faq`              | FAQ 목록                                         | Yes       |
-| `/faq/create`       | FAQ 작성                                         | Yes       |
-| `/faq/[id]`         | FAQ 상세                                         | Yes       |
-| `/faq/edit/[id]`    | FAQ 수정                                         | Yes       |
-| `/message`          | 메시지 발송 관리                                 | Yes       |
-| `/fair`             | 공정관리 (공정입장료 등)                         | Yes       |
-| `/fair/create`      | 공정관리 항목 생성                               | Yes       |
-| `/fair/[id]`        | 공정관리 상세                                    | Yes       |
-| `/registration`     | 등록 현황 (원서 접수 상태 추적)                  | Yes       |
-| `/analysis`         | 지원자 통계 분석                                 | Yes       |
-
-### src/components
-
-UI 컴포넌트 구조:
+## 디렉토리 구조
 
 ```
-components/
-├── registration/
-│   └── RegistrationTable/
-│       ├── RegistrationTableHeader
-│       └── RegistrationTableItem
-├── form/
-│   └── FormDetail/
-│       ├── ApplicantInfo (지원자 정보)
-│       ├── ParentInfo (보호자 정보)
-│       ├── EducationInfo (학력 정보)
-│       ├── Profile (자기소개서)
-│       ├── DocumentInfo (제출 서류)
-│       ├── GradesInfo (성적)
-│       │   ├── Grade
-│       │   ├── Certificate
-│       │   ├── QualificationExaminationGrade
-│       │   └── QualificationExaminationGradeItem
-│       ├── StatusManager (원서 상태 관리)
-│       └── ReceiveStatusChangeModal (상태 변경 모달)
-└── Provider (전역 상태 및 쿼리 프로바이더)
+src/
+├── app/            # 라우트 (page.tsx는 모두 'use client')
+├── apis/instance/  # Axios 인스턴스
+├── components/     # 도메인별 컴포넌트 + common/ (DataBox, FunctionDropdown, SideBar, SideMenu, TableHeader, TableItem)
+├── constants/      # common/constant.ts + 도메인별 {domain}/constant.ts
+├── hooks/          # useApiError, useScrollRestoration (+ requestScrollRestoration)
+├── layouts/        # AppLayout
+├── lib/            # StyledComponentRegistry (현재 children만 렌더링하는 래퍼)
+├── services/       # {domain}/api.ts, queries.ts, mutations.ts
+├── store/          # Jotai atoms (배럴: @/store)
+├── types/          # {domain}/client.ts, remote.ts
+└── utils/          # functions/* (배럴: @/utils)
 ```
 
-**주의**: 각 FormDetail 서브컴포넌트는 원서 데이터의 특정 섹션을 렌더링합니다. 데이터 타입은 `@/types/form/remote.ts`에 정의됩니다.
+### 라우트 (`src/app`)
 
-### src/services
+| 경로                                                             | 사이드바 이름    | 내용                          |
+| ---------------------------------------------------------------- | ---------------- | ----------------------------- |
+| `/`                                                              | -                | 로그인 (인증 불필요)          |
+| `/form`, `/form/[id]`                                            | 원서 관리        | 원서 목록/상세                |
+| `/notice`, `/notice/create`, `/notice/[id]`, `/notice/edit/[id]` | 공지사항         | 공지 CRUD                     |
+| `/faq`, `/faq/create`, `/faq/[id]`, `/faq/edit/[id]`             | 자주 묻는 질문   | FAQ CRUD                      |
+| `/message`                                                       | 단체 메시지 발송 | 상태/전형/전체 대상 메시지    |
+| `/fair`, `/fair/create`, `/fair/[id]`                            | 입학 설명회 관리 | 설명회 목록/생성/상세(신청자) |
+| `/registration`                                                  | 입학 등록원      | 등록 현황                     |
+| `/analysis`                                                      | 분석             | 지원자 통계                   |
+| `/schedule`                                                      | 일정 관리        | 전형 일정 조회/수정           |
 
-**API 레이어**: 각 도메인별 폴더 구조 (api.ts, queries.ts, mutations.ts)
+새 라우트를 추가하면 `ROUTES`, `SideBar`의 `NAVIGATION_DATA`, `middleware.ts`의 `config.matcher`를 함께 갱신해야 합니다.
 
-| 모듈                  | 역할             | 주요 함수                                                                              |
-| --------------------- | ---------------- | -------------------------------------------------------------------------------------- |
-| `auth/`               | 인증             | `postLoginAdmin()`, `deleteLogoutAdmin()`                                              |
-| `form/`               | 원서 조회/수정   | `getFormList()`, `getFormDetail()`, `patchReceiveStatus()`, `patchSecondRoundResult()` |
-| `notice/`             | 공지사항 CRUD    | `getNoticeList()`, `createNotice()`, `updateNotice()`, `deleteNotice()`                |
-| `faq/`                | FAQ CRUD         | `getFaqList()`, `createFaq()`, `updateFaq()`, `deleteFaq()`                            |
-| `fair/`               | 공정관리 CRUD    | `getFairList()`, `createFair()`, `updateFair()`, `deleteFair()`                        |
-| `message/`            | 메시지 발송      | `sendMessage()`                                                                        |
-| `analysis/`           | 지원자 분석      | `getApplicantStatistics()`                                                             |
-| `registration/`       | 등록 현황        | `getRegistrationList()`                                                                |
-| `admin/`              | 관리자 정보      | `getAdminInfo()`                                                                       |
-| `QueryClientProvider` | React Query 설정 | -                                                                                      |
+### 서비스 (`src/services`)
 
-**패턴**:
+| 모듈            | api.ts 함수                                                                                                                                                                                                                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin/`        | `getAdmin`                                                                                                                                                                                                                                                                                    |
+| `auth/`         | `postLoginAdmin`, `deleteLogoutAdmin`                                                                                                                                                                                                                                                         |
+| `form/`         | `getFormList`, `getFormDetail`, `getSecondScoreFormat`, `patchSecondScoreFormat`, `patchSecondRoundResult`, `patchSecondRoundResultAuto`, `patchReceiveStatus`, `getExportExcel`, `getExportScoreExcel`, `getFormUrl`, `getMergedFormPdf`, `getAllAdmissionTicket`, `getApplicationFormExcel` |
+| `notice/`       | `getNoticeList`, `getNoticeDetail`, `postNotice`, `putNotice`, `deleteNotice`, `postNoticeFile`, `putNoticeFileUrl`                                                                                                                                                                           |
+| `faq/`          | `getFaqList`, `getFaqDetail`, `postFaq`, `putFaq`, `deleteFaq`                                                                                                                                                                                                                                |
+| `fair/`         | `getFairList`, `getFairDetail`, `getFairExportExcel`, `postFairReq` (수정/삭제 API 없음)                                                                                                                                                                                                      |
+| `message/`      | `postMessageByStatus`, `postMessageByType`, `postMessageToAll`, `getMessageRecipientList`                                                                                                                                                                                                     |
+| `analysis/`     | `getApplicantCountList`, `getGradeDistributionList`, `getGenderRatioList`, `getGraduatedSchoolList`                                                                                                                                                                                           |
+| `registration/` | `getRegistrationList`                                                                                                                                                                                                                                                                         |
+| `schedule/`     | `getCurrentSchedule`, `putCurrentSchedule`                                                                                                                                                                                                                                                    |
 
-- `api.ts` - Axios 호출 (maru 인스턴스 사용)
-- `queries.ts` - React Query `useQuery` 훅
-- `mutations.ts` - React Query `useMutation` 훅
+`admin/`, `analysis/`, `registration/`은 `queries.ts`만, `auth/`는 `mutations.ts`만 있습니다.
 
-### src/types
+### 전역 상태 (`src/store`)
 
-**타입 정의**: 각 도메인별 클라이언트/서버 타입 분리
+`@/store` 배럴에서 export합니다.
 
-| 폴더    | 파일                    | 설명                                                    |
-| ------- | ----------------------- | ------------------------------------------------------- |
-| `form/` | `client.ts`             | 클라이언트 상태 타입 (FormListType, ReceiveStatusValue) |
-| `form/` | `remote.ts`             | API 응답 타입 (GetFormListRes, GetFormDetail)           |
-| `auth/` | `remote.ts`             | 인증 API 타입 (PostLoginAuthReq)                        |
-| 기타    | `client.ts`/`remote.ts` | 동일 패턴                                               |
+| 모듈       | atom                                                                                                                                                                                                 |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `form/`    | `formListTypeAtom`, `formListSortingTypeAtom`, `schoolSearchAtom`, `formToPrintAtom`, `isFormToPrintSelectingAtom`, `secondRoundResultAtom`, `isSecondRoundResultEditingAtom`, `secondScoreFileAtom` |
+| `fair/`    | `fairFormAtom`                                                                                                                                                                                       |
+| `message/` | `messageFormAtom`                                                                                                                                                                                    |
+| `notice/`  | `noticeFileAtom`, `uploadedNoticeFileAtom`                                                                                                                                                           |
 
-### src/store
+소비처에서는 `useAtom` / `useAtomValue` / `useSetAtom`을 직접 사용하고, 쓰기만 할 때는 `useSetAtom`을 씁니다.
 
-**전역 상태 관리**: Jotai atoms (`src/store` 배럴에서 export, 소비처는 `useAtom`/`useAtomValue`/`useSetAtom` 직접 사용)
+### 유틸 (`src/utils`)
 
-| 모듈       | 상태                                                                 | 용도                     |
-| ---------- | -------------------------------------------------------------------- | ------------------------ |
-| `form/`    | `formListType`, `formListSortingType`, `schoolSearch`, `formToPrint` | 원서 필터링 및 인쇄 대상 |
-| `fair/`    | `fairForm`                                                           | 공정관리 폼 상태         |
-| `message/` | `messageForm`                                                        | 메시지 폼 상태           |
-| `notice/`  | `noticeFile`, `uploadedNoticeFile`                                   | 공지 파일 업로드         |
-| `form/`    | `secondRoundResult`, `isFormToPrintSelecting`                        | 2차 결과, 인쇄 선택 상태 |
+`@/utils` 배럴: `resizeTextarea`, `formatDate`, `formatPhoneNumber`, `convertToResponsive`, `maskName`, `isPopupBlocked`.
+`convertToApiDateFormat`, `convertToApiDateTimeFormat`은 배럴에 없으므로 `@/utils/functions/...`에서 직접 import합니다. 레이아웃용 `flex` 등은 `@maru/utils`에서 가져옵니다.
 
-### src/apis
+## 인증 & 미들웨어
 
-**저수준 API 유틸리티**
+### `src/middleware.ts`
 
-| 파일                   | 역할                            |
-| ---------------------- | ------------------------------- |
-| `instance/instance.ts` | Axios 인스턴스 생성 및 인터셉터 |
-| `token/`               | 인증 헤더 헬퍼                  |
-| `cookie/`              | 쿠키 유틸                       |
-| `storage/`             | 스토리지 유틸                   |
+- `matcher`: `/api/:path*`와 보호 라우트(`/form`, `/notice`, `/faq`, `/message`, `/fair`, `/registration`, `/analysis`, `/schedule` 하위).
+- `/api`로 시작하는 요청: `isCrossOriginMutation(method, headers)`가 true면 403, 아니면 통과. 토큰 검사는 하지 않습니다.
+- 그 외: `refreshToken` 쿠키가 없거나, `jwtDecode`로 읽은 `exp`가 지났거나, 디코딩 실패면 `/`로 리다이렉트(만료/실패 시 쿠키 삭제).
+- `isCrossOriginMutation`은 `@maru/utils/functions/isCrossOriginMutation`에서 **deep import**합니다. `@maru/utils` 배럴은 emotion/dompurify를 끌어오므로 edge 런타임인 middleware에서 배럴 import를 쓰면 안 됩니다.
 
-### src/constants
+### `src/apis/instance/instance.ts`
 
-**상수 정의**
+- `maru`: `baseURL: '/api'`, `maruAdmin`: `baseURL: '/api/admin'`. 둘 다 `withCredentials: true`, `timeout: 15000`, 기본 `Content-Type: application/json`.
+- 요청은 같은 출처의 `/api`로 나가고 `next.config.js` rewrite가 백엔드로 넘깁니다. 쿠키는 브라우저가 자동으로 실어 보냅니다.
+- 401 응답 시 `PATCH /auth`로 재발급 후 원 요청을 재시도합니다. 재발급 중 들어온 401 요청은 큐에 넣었다가 처리하고, `_retry` 플래그로 재발급 반복을 막습니다. `POST/PATCH /auth` 자체는 재발급 대상에서 제외됩니다. 재발급 실패 시 `window.location.href = ROUTES.MAIN`.
+- 로그인 상태 UI는 `@maru/hooks`의 `useAuthState().setIsLoggedIn`으로 관리합니다(로그인 성공/로그아웃 mutation에서 호출).
 
-| 파일                       | 내용                                  |
-| -------------------------- | ------------------------------------- |
-| `common/constant.ts`       | 라우트, 쿼리 키, 토큰 키              |
-| `form/`, `faq/`, `notice/` | 각 도메인별 상수 (enum 값, 필터 옵션) |
+### 로그인 흐름
 
-### src/hooks
+`src/app/page.tsx` → `src/app/Login.hooks.ts`(`useInput`, `useLoginAction`) → `useLoginAdminMutation`: `POST /auth` 후 `GET /users`로 `authority === 'ADMIN'`을 확인하고 아니면 토스트 후 `/`에 머뭅니다.
 
-| 파일             | 역할                      |
-| ---------------- | ------------------------- |
-| `useApiError.ts` | API 에러 핸들링 커스텀 훅 |
-| `index.ts`       | 훅 export                 |
+## 코드 패턴
 
-### src/layouts
+### api.ts
 
-| 파일            | 역할                                         |
-| --------------- | -------------------------------------------- |
-| `AppLayout.tsx` | 사이드바, 헤더, 네비게이션을 포함한 레이아웃 |
+백엔드(marubase)의 `/admin/*` 컨트롤러(analysis, fairs, forms, messages, notices, questions, schedules)는 `maruAdmin`, 그 외 공통 컨트롤러(`/auth`, `/users`, `/notices`, `/questions`, `/fairs`, `/forms/{id}` 등)는 `maru`로 호출합니다. 같은 리소스라도 관리자용 변경·목록 API는 `/admin` 쪽에 있으니 백엔드 경로를 확인하고 고르세요.
 
-### src/lib
+```typescript
+import { maru, maruAdmin } from '@/apis/instance/instance';
+import type { GetNoticeListRes, PostNoticeReq } from '@/types/notice/remote';
 
-스타일드 컴포넌트 레지스트리 및 기타 라이브러리 설정
+export const getNoticeList = async () => {
+  const { data } = await maru.get<GetNoticeListRes>('/notices');
 
-## AI 에이전트 안내
+  return data;
+};
 
-### 작업 시 주의사항
+export const postNotice = async (params: PostNoticeReq) => {
+  const { data } = await maruAdmin.post('/notices', params);
 
-1. **인증 플로우 이해하기**
-   - refresh-token 쿠키가 없으면 로그인 페이지로 리다이렉트
-   - access-token 만료 시 interceptor가 자동 갱신
-   - 갱신 실패 시 localStorage 초기화 후 로그인 페이지로 이동
-
-2. **상태 관리 분리**
-   - Jotai: 전역 필터/선택 상태 (formListTypeAtom, schoolSearchAtom 등)
-   - React Query: 서버 데이터 캐싱 (useFormListQuery 등)
-   - 로컬 상태: 컴포넌트 내 useState (폼 입력 등)
-
-3. **타입 안정성**
-   - `remote.ts`는 API 응답 구조 (서버와의 계약)
-   - `client.ts`는 클라이언트 UI 로직의 타입 (필터, 정렬 옵션)
-   - 타입 변경 시 양쪽 모두 확인
-
-4. **API 호출**
-   - `maru` 인스턴스는 baseURL, 토큰 자동 주입, 재시도 로직을 제공
-   - authorization() 헬퍼로 쉽게 Bearer 토큰 추가
-   - 폼 데이터는 authorization.FormData() 사용
-
-5. **파일 업로드**
-   - notice, fair 등에서 파일 업로드 시 FormData 사용
-   - Jotai atom에 임시 저장 후 제출
-
-6. **쿼리 캐싱 전략**
-   - queryKey는 `src/constants/common/constant.ts`의 KEY 사용
-   - 필터/정렬 변경 시 자동으로 쿼리 재실행 (dependency 배열에 포함)
-   - invalidateQueries로 수동 캐시 무효화 가능
-
-### 라우팅 구조
-
-**Next.js 14 App Router 기반**
-
-```
-app/
-├── page.tsx (로그인, 인증 불필요)
-├── form/
-│   ├── page.tsx (원서 목록)
-│   └── [id]/
-│       └── page.tsx (원서 상세)
-├── notice/
-│   ├── page.tsx (공지 목록)
-│   ├── create/
-│   │   └── page.tsx
-│   ├── [id]/
-│   │   └── page.tsx
-│   └── edit/[id]/
-│       └── page.tsx
-├── faq/
-│   ├── page.tsx (FAQ 목록)
-│   ├── create/page.tsx
-│   ├── [id]/page.tsx
-│   └── edit/[id]/page.tsx
-├── fair/, message/, registration/, analysis/
-│   └── (동일 패턴)
-└── layout.tsx (루트 레이아웃, Provider 감싸기)
+  return data;
+};
 ```
 
-**middleware.ts**에서 인증이 필요한 경로를 보호합니다. 상세 경로는 `middleware.ts`의 `config.matcher`를 참고하세요.
+`FormData` 업로드는 기본 헤더가 JSON이므로 `Content-Type: multipart/form-data`를 명시합니다(`patchSecondScoreFormat` 참고).
 
-### 인증 흐름
+### queries.ts
 
-인증은 JWT 기반이며, `src/apis/instance/instance.ts`의 interceptor가 토큰 갱신을 자동 처리합니다.
-상세 흐름은 `src/services/auth/mutations.ts`와 `src/apis/instance/instance.ts`를 참고하세요.
+`queryKey`는 `KEY` 상수를 쓰고, `data`를 꺼내 나머지와 함께 반환합니다.
 
-### 테스트
+```typescript
+export const useNoticeDetailQuery = (id: number) => {
+  const { data, ...restQuery } = useQuery({
+    queryKey: [KEY.NOTICE_DETAIL, id],
+    queryFn: () => getNoticeDetail(id),
+  });
 
-**단위 테스트**:
-
-- Jotai atoms: `renderHook` + `Provider`로 스토어 격리
-- API 함수: Axios 모킹 (jest.mock)
-- React Query hooks: `renderHook` + QueryClientProvider
-
-**통합 테스트**:
-
-- 로그인 → 원서 조회 → 상세보기 플로우
-- 필터 변경 → 쿼리 재실행 확인
-- 에러 시나리오: 401 → 토큰 갱신 → 재시도
-
-**E2E 테스트** (권장):
-
-- Playwright/Cypress로 로그인부터 데이터 수정까지 시나리오 검증
-
-**로컬 개발**:
-
-```bash
-pnpm dev
+  return { data: data?.data, ...restQuery };
+};
 ```
 
-**타입 확인**:
+### mutations.ts
 
-```bash
-pnpm check-types
+`mutate`를 `{동작}Mutate`로 이름 붙여 반환하고, 에러는 `useApiError().handleError`, 성공 알림은 `@maru/hooks`의 `useToast`를 씁니다.
+
+```typescript
+export const usePutNoticeMutation = (id: number) => {
+  const { handleError } = useApiError();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const { mutate: putNoticeMutate, ...restMutation } = useMutation({
+    mutationFn: (params: PutNoticeReq) => putNotice(id, params),
+    onSuccess: () => {
+      toast('공지사항이 수정되었습니다.', 'SUCCESS');
+      router.push(`${ROUTES.NOTICE}/${id}`);
+    },
+    onError: handleError,
+  });
+
+  return { putNoticeMutate, ...restMutation };
+};
 ```
 
-**린트**:
+### 페이지/컴포넌트
 
-```bash
-pnpm lint  # max-warnings 0 (모든 경고를 에러로 취급)
-```
+- 페이지는 `'use client'` + `AppLayout`으로 감싸고, 스타일은 같은 파일 하단에 `@emotion/styled`로 정의합니다. UI는 `@maru/ui`(`Text`, `Button`, `Column`, `Row`, `Loader` 등), 색/폰트는 `@maru/design-system`의 `color`, `font`.
+- 컴포넌트는 `components/{domain}/{Component}/{Component}.tsx`, 로직은 같은 폴더의 `*.hooks.ts`로 분리합니다(예: `NoticeCreate.hooks.ts`, `fairDetail.hooks.ts` — 파일명 대소문자는 혼재).
+- 모달은 `@toss/use-overlay`의 `useOverlay`로 엽니다.
+- 타입은 `types/{domain}/remote.ts`(API 요청/응답), `client.ts`(UI용)로 나눕니다.
 
-**포매팅**:
+## 새 도메인 추가 체크리스트
 
-```bash
-pnpm format
-```
+1. `src/types/{domain}/client.ts`, `remote.ts`
+2. `src/services/{domain}/api.ts`, `queries.ts`, `mutations.ts`
+3. `KEY`에 쿼리 키, `ROUTES`에 경로 추가
+4. 필요 시 `src/store/{domain}/` atom + `src/store/index.ts` export
+5. `src/app/{route}/page.tsx`, `src/components/{domain}/`
+6. `SideBar`의 `NAVIGATION_DATA`, `middleware.ts`의 `matcher` 갱신
 
-### 의존성
+## 주의사항
 
-**핵심 라이브러리**:
-
-| 패키지                          | 버전    | 용도                 |
-| ------------------------------- | ------- | -------------------- |
-| next                            | 14.0.0  | 프레임워크           |
-| react                           | 18.2.0  | UI 라이브러리        |
-| typescript                      | 5.5.4   | 타입 검사            |
-| axios                           | 1.7.9   | HTTP 클라이언트      |
-| @tanstack/react-query           | 5.66.0  | 서버 상태 관리       |
-| jotai                           | 2.20.3  | 전역 클라이언트 상태 |
-| @emotion/react, @emotion/styled | 11.14.x | CSS-in-JS            |
-| jwt-decode                      | 4.0.0   | JWT 파싱             |
-| react-cookie                    | 7.2.2   | 쿠키 관리            |
-| react-toastify                  | 11.0.3  | 토스트 알림          |
-
-**워크스페이스 내부 패키지** (monorepo):
-
-| 패키지              | 용도                      |
-| ------------------- | ------------------------- |
-| @maru/design-system | 색상 팔레트 (color)       |
-| @maru/ui            | 버튼, 입력, 컬럼 컴포넌트 |
-| @maru/icon          | 아이콘 세트               |
-| @maru/hooks         | 커스텀 훅 유틸            |
-| @maru/utils         | flex 유틸 함수            |
-| @maru/eslint-config | ESLint 설정 (shared)      |
-| @maru/tsconfig      | TypeScript 설정 (shared)  |
-
-**주의**:
-
-- React 18.2.0+, react-dom 18.2.0+ peerDependencies 필요
-- Next.js 14는 ESM 기본 (type: "module")
-
-### 확장 가이드
-
-**새 기능 추가 시**:
-
-1. **타입 정의**
-
-   ```
-   src/types/{domain}/
-   ├── client.ts (UI 로직)
-   └── remote.ts (API 응답)
-   ```
-
-2. **API 함수**
-
-   ```
-   src/services/{domain}/api.ts
-   ```
-
-3. **React Query hooks**
-
-   ```
-   src/services/{domain}/queries.ts  (읽기)
-   mutations.ts (쓰기)
-   ```
-
-4. **Jotai atom** (필요시)
-
-   ```
-   src/store/{domain}/
-   ```
-
-5. **라우트 추가**
-
-   ```
-   src/app/{feature}/page.tsx
-   ```
-
-6. **미들웨어 업데이트** (보호 필요시)
-
-   ```
-   src/middleware.ts matcher 배열에 추가
-   ```
-
-7. **상수 추가**
-   ```
-   src/constants/{domain}/constant.ts
-   ```
-
-### 문제 해결
-
-**401 무한 루프**:
-
-- `src/apis/instance/instance.ts` interceptor 로직 확인
-
-**쿼리 캐시 안 갱신**:
-
-- queryKey가 dependency 배열에 포함되는지 확인
-- mutation 후 `queryClient.invalidateQueries({ queryKey: [...] })`
-
-**타입 에러**:
-
-- remote.ts 업데이트 후 client.ts 확인
-- API 응답 구조 변경 시 양쪽 동기화
-
-**CORS 에러**:
-
-- 환경변수 및 백엔드 CORS 설정 확인
-
----
-
-**마지막 업데이트**: 2026-03-21
-**관련 문서**: [마루 프로젝트 README](../../README.md)
+- 토큰을 `localStorage`나 JS 쿠키로 다루지 마세요. 인증은 HttpOnly 쿠키 + `withCredentials`로만 동작합니다.
+- 백엔드 호출은 절대 URL이 아니라 `maru`/`maruAdmin`(상대 경로 `/api`)을 거쳐야 rewrite와 middleware 교차 출처 차단이 적용됩니다. 예외는 presigned URL 업로드(`putNoticeFileUrl`)로, 이때만 bare `axios`를 씁니다.
+- `useApiError`는 `alert`로 에러를 보여줍니다. 토스트가 필요하면 mutation의 `onError`에서 `useToast`를 직접 쓰는 기존 예(`useLogoutAdminMutation`)를 따르세요.

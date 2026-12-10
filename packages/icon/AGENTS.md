@@ -1,130 +1,52 @@
-<!-- Parent: ../../AGENTS.md -->
-<!-- Generated: 2026-03-21 -->
-
 # icon
 
 ## 개요
 
-`@maru/icon`은 마루 프로젝트에서 사용하는 SVG 아이콘 컴포넌트 라이브러리입니다.
-각 아이콘은 독립적인 React 컴포넌트로 제공되며, 크기, 색상, 회전 등 props로 커스터마이징 가능합니다.
+`@maru/icon`은 SVG 아이콘 React 컴포넌트 모음입니다. 빌드 단계 없이 `index.ts` 소스를 그대로 export합니다. 현재 아이콘은 43개이며 전체 목록은 `index.ts`를 참고하세요.
 
-**핵심 책임:**
+## 구조
 
-- 40+ 아이콘 컴포넌트 제공 (추가 버튼, 화살표, 체크, 클릭, 캘린더 등)
-- SVG 최적화 및 접근성(accessibility) 보장
-- 일관된 아이콘 인터페이스 제공
+- `src/Icon{Name}.tsx` — 아이콘 하나당 파일 하나, default export
+- `index.ts` — `export { default as Icon{Name} } from './src/Icon{Name}';` 형식으로 모두 나열
+- 의존성: `react`(peerDependency)만 있음
 
-## 주요 파일
+## 컴포넌트 형태
 
-| 파일                    | 용도                                                         |
-| ----------------------- | ------------------------------------------------------------ |
-| `src/Icon*.tsx` (40+개) | 개별 아이콘 컴포넌트 (예: IconAdd, IconSearch, IconCalendar) |
-| `index.ts`              | 모든 아이콘 export                                           |
-
-## 아이콘 목록
-
-**기본 아이콘:**
-
-- IconAdd, IconClose, IconSearch, IconFilter, IconUpload, IconDownload
-
-**네비게이션:**
-
-- IconArrowTop, IconArrowBottom, IconArrowLeft, IconArrowRight, IconArrowDropdown, IconArrowOutward
-
-**상태 표현:**
-
-- IconCheck, IconCheckCircle, IconCheckDocument, IconError, IconCancelCircle, IconVisibleEye, IconInvisibleEye
-
-**도메인 특화:**
-
-- IconSchool, IconCalendar, IconClock, IconPhone, IconCall, IconPerson, IconBadge
-- IconAdmission (입시), IconLoader (로딩)
-
-**브랜드:**
-
-- IconRoundBamdoliro, IconRoundInstagram
-
-## AI 에이전트 안내
-
-### 작업 시 주의사항
-
-1. **아이콘 추가**: 디자이너가 제공한 SVG를 React 컴포넌트로 변환.
-
-   ```tsx
-   // 예시: IconAdd.tsx
-   export default function IconAdd(props: SVGProps<SVGSVGElement>) {
-     return (
-       <svg viewBox="0 0 24 24" {...props}>
-         <path d="M12 4v16M4 12h16" stroke="currentColor" strokeWidth="2" />
-       </svg>
-     );
-   }
-   ```
-
-2. **SVG 최적화**:
-   - viewBox 속성 필수 (크기 조정을 위해)
-   - `currentColor` 사용으로 색상 상속 가능
-   - 불필요한 속성 제거 (width, height는 CSS로 관리)
-
-3. **접근성**:
-   - 의미있는 아이콘: `aria-label` 또는 `title` 제공
-   - 장식용 아이콘: `aria-hidden="true"` 추가
-
-4. **props 일관성**: 모든 아이콘이 SVGProps<SVGSVGElement>를 확장하여 일관된 인터페이스 제공.
-   - 부모에서 크기 제어: `className`, `width`, `height`, `style` 등 가능
-
-5. **export 추가**: 새 아이콘 생성 후 반드시 `index.ts`에서 export 추가.
-
-### 의존성
-
-| 패키지  | 유형           | 버전    | 용도                |
-| ------- | -------------- | ------- | ------------------- |
-| `react` | peerDependency | ^18.0.0 | React 컴포넌트 기반 |
-
-**다운스트림 의존:**
-
-- `@maru/ui` — 버튼, 입력, 드롭다운 등의 아이콘 사용
-- 모든 앱(`admin`, `user`) — UI 렌더링
-
-### 추천 작업 흐름
-
-**아이콘 추가:**
-
-1. 디자이너로부터 SVG 파일 수신
-2. `/src/Icon{Name}.tsx` 파일 생성
-3. SVG를 React 컴포넌트로 변환
-   - viewBox, stroke/fill 속성 확인
-   - currentColor 사용으로 색상 상속 활성화
-4. `index.ts`에서 export 추가
-5. `pnpm lint`로 TypeScript 검증
-
-**아이콘 사용 (UI 컴포넌트에서):**
+모든 아이콘은 같은 형태입니다.
 
 ```tsx
-import { IconSearch } from '@maru/icon';
+import type { SVGProps } from 'react';
+import React from 'react';
 
-export function SearchBar() {
+const IconAdd = (props: SVGProps<SVGSVGElement>) => {
   return (
-    <div>
-      <IconSearch width={20} height={20} />
-      <input placeholder="검색..." />
-    </div>
+    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <path d="..." fill="currentColor" />
+    </svg>
   );
-}
+};
+
+export default IconAdd;
 ```
 
-**아이콘 크기/색상 제어:**
-
-- CSS 클래스: `className="w-5 h-5 text-blue-500"`
-- 인라인: `width={20} height={20} style={{ color: 'blue' }}`
-- stroke/fill 직접 설정: `<IconAdd stroke="blue" />`
-
-**접근성 고려:**
+## 사용 예
 
 ```tsx
-// 의미있는 아이콘
-<IconSearch aria-label="검색 실행" />
+import { color } from '@maru/design-system';
+import { IconArrowRight, IconCheckCircle } from '@maru/icon';
 
-// 장식용 아이콘
-<IconAdd aria-hidden="true" />
+<IconArrowRight width={22} height={22} color={color.gray900} />
+<IconCheckCircle width={64} height={64} />
 ```
+
+`width`/`height`는 svg에 기본값이 없으므로 사용처에서 지정합니다.
+
+## 작업 시 주의사항
+
+- **`color` prop이 먹지 않는 아이콘이 있습니다.** `currentColor`를 쓰는 아이콘(예: `IconAdd`, `IconArrow*`, `IconClose`, `IconSearch`)만 `color`로 색이 바뀝니다. `IconCalendar`, `IconCheckCircle`, `IconCancelCircle`, `IconLoader`, `IconUpload`, `IconRound*` 등 절반 이상은 `fill`이 hex로 하드코딩되어 있습니다(`grep -L currentColor src/*.tsx`로 확인). 색을 바꿔야 하면 해당 아이콘의 `path`를 `currentColor`로 바꾸되, 기존 사용처의 색이 달라지지 않는지 확인하세요.
+- 새 아이콘 추가: `src/Icon{Name}.tsx`를 위 형태로 만들고(`viewBox` 유지, svg의 `width`/`height`는 제거, `{...props}` 전달) `index.ts`에 export를 추가합니다. 단색 아이콘은 `fill="currentColor"`로 두세요.
+- 이름은 `Icon` + PascalCase입니다. 과거 `IconCalender` → `IconCalendar` 오타 수정 이력이 있으니 철자를 확인하세요.
+
+## 검증
+
+테스트 러너는 없습니다. `packages/` 변경 시 `.claude/hooks/verify.sh`가 두 앱의 `lint` + `check-types`를 실행합니다.

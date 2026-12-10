@@ -1,292 +1,169 @@
-<!-- Parent: ../../AGENTS.md -->
-<!-- Generated: 2026-03-21 -->
-
 # user
 
-부산소프트웨어마이스터고등학교 학생 입학전형 시스템. 학생이 지원서를 작성하고 합격 결과를 확인하며 입학 등록 서류를 관리하는 Next.js 애플리케이션입니다.
-
-## 개요
-
-**user**는 마루 시스템의 학생 대면 웹 애플리케이션입니다. 다음의 주요 기능을 제공합니다:
-
-- **지원 서류**: 지원자 정보, 교육 경력, 성적, 자원봉사, 인성 정보 등 입학 지원 서류 작성
-- **합격 결과**: 1차 합격 발표(필기), 2차 합격 발표(면접) 확인
-- **입학 등록**: 합격자의 입학 서류 등록 및 관리
-- **공지사항/FAQ**: 입학 전형 관련 정보 조회
-- **학교 박람회**: 입학 설명회 및 주요 일정 안내
-- **시뮬레이션**: 지원 전 성적 계산 도구
+부산소프트웨어마이스터고등학교 입학전형 시스템의 학생용 Next.js 14(App Router) 앱입니다. 원서 작성·제출, 1차/최종 합격 결과 확인, 입학 등록 서류 제출, 공지사항/FAQ, 입학설명회 신청, 성적 모의계산을 제공합니다.
 
 ## 주요 파일
 
-| 파일                                      | 용도                                                |
-| ----------------------------------------- | --------------------------------------------------- |
-| `src/middleware.ts`                       | 점검 시간대 리다이렉트 (INSPECTION 경로 관리)       |
-| `src/apis/instance/instance.ts`           | Axios 인스턴스 (토큰 갱신 인터셉터 포함)            |
-| `src/apis/authorization/authorization.ts` | Authorization 헤더 생성                             |
-| `src/constants/common/constants.ts`       | 라우팅 경로, 일정, 토큰 키, 쿼리 키 정의            |
-| `src/app/layout.tsx`                      | 루트 레이아웃 (Provider, QueryClient, Emotion 설정) |
-| `src/components/Provider.tsx`             | Jotai, OverlayProvider, GlobalToast 설정            |
+| 파일                                   | 용도                                                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `next.config.js`                       | `/api/:path*` → `${NEXT_PUBLIC_BASE_URL}/:path*` rewrite, 보안 헤더, `transpilePackages`       |
+| `src/middleware.ts`                    | `/api/:path*`, `/session/clear`의 교차 출처 변경 요청을 403으로 차단                           |
+| `src/apis/instance/instance.ts`        | Axios 인스턴스 `maru` (`baseURL: '/api'`, `withCredentials`), 401 시 토큰 재발급 인터셉터      |
+| `src/apis/instance/session.ts`         | `clearStaleSession`, `SESSION_EXPIRED_EVENT`, `notifySessionExpired`                           |
+| `src/app/session/clear/route.ts`       | `POST` 시 `AUTH_COOKIES`(HttpOnly 토큰 쿠키) 삭제                                              |
+| `src/app/layout.tsx`                   | 쿠키 존재 여부로 `initialLoggedIn` 계산, GA·Pretendard 로드, Provider 조립                     |
+| `src/components/Provider.tsx`          | Jotai, `AuthStateProvider`, `OverlayProvider`, 점검 리다이렉트(`ScheduleGate`), 전역 토스트    |
+| `src/services/QueryClientProvider.tsx` | React Query 클라이언트 (`refetchOnWindowFocus: false`) + Devtools                              |
+| `src/services/schedule/queries.ts`     | 입학 일정 조회 `useScheduleQuery` / `useSchedule`, `ScheduleUnavailableError`                  |
+| `src/app/error.tsx`                    | `ScheduleUnavailableError`면 비시즌 안내 UI 표시                                               |
+| `src/constants/common/constants.ts`    | `ROUTES`, `AUTH_COOKIES`, `FLAG`, `ADMISSION_PHONE_NUMBERS`, 쿼리 키 `KEY`, `USER_SCOPED_KEYS` |
 
-## 하위 디렉토리
+## 디렉토리 구조
 
 ```
 src/
-├── apis/                     # API 클라이언트 및 인증
-│   ├── instance/            # Axios 인스턴스 (토큰 자동 갱신)
-│   ├── authorization/       # 인증 헤더 유틸
-│   └── storage/             # LocalStorage 래퍼
-├── app/                      # Next.js App Router 페이지 및 레이아웃
-│   ├── form/                # 지원 서류 작성 페이지 및 컴포넌트
-│   ├── management/          # 지원 상태 관리 페이지
-│   ├── result/              # 합격 결과 페이지 (1차, 최종)
-│   ├── enrollment/          # 입학 등록 페이지
-│   ├── notice/              # 공지사항 목록/상세
-│   ├── faq/                 # FAQ 페이지
-│   ├── fair/                # 학교 박람회 정보
-│   ├── login/               # 로그인 페이지
-│   ├── signup/              # 회원가입 페이지
-│   ├── tos/                 # 이용약관 (다장 구조)
-│   ├── privacy/             # 개인정보보호정책 (다장 구조)
-│   ├── inspection/          # 시스템 점검 페이지
-│   └── page.tsx             # 메인 대시보드
-├── components/              # React 컴포넌트
-│   ├── common/              # Header, Footer, Modal 등 공통 컴포넌트
-│   ├── form/                # 지원 서류 관련 컴포넌트 및 계산기
-│   ├── main/                # 메인 페이지 컴포넌트 (Timeline, Notice 등)
-│   ├── fair/                # 박람회 컴포넌트
-│   ├── faq/                 # FAQ 컴포넌트
-│   ├── enrollment/          # 입학 등록 컴포넌트
-│   ├── mobile/              # 모바일 전용 컴포넌트
-│   └── management/          # 지원 상태 관리 컴포넌트
-├── constants/               # 상수 정의
-│   ├── common/constants.ts  # 라우팅, 일정, 토큰, 쿼리 키
-│   └── form/                # 지원 서류 관련 상수
-├── hooks/                   # 커스텀 React 훅
-│   ├── useLoginGuard.tsx    # 로그인 필수 페이지 보호
-│   ├── usePageAccessGuard.tsx # 페이지 접근 권한 확인
-│   ├── useGradeCaculation.ts # 성적 계산 로직
-│   ├── useDownloadFile.ts   # 파일 다운로드
-│   ├── useToast.ts          # 토스트 메시지
-│   └── useApiError.ts       # API 에러 처리
-├── services/                # 비즈니스 로직 및 API 호출
-│   ├── auth/                # 인증 서비스 (로그인, 로그아웃, 토큰)
-│   ├── form/                # 지원 서류 서비스
-│   ├── user/                # 사용자 정보 서비스
-│   ├── enrollment/          # 입학 등록 서비스
-│   ├── result/              # 합격 결과 서비스
-│   ├── fair/                # 박람회 정보 서비스
-│   ├── notice/              # 공지사항 서비스
-│   └── faq/                 # FAQ 서비스
-├── stores/                  # Jotai 상태 관리
-├── types/                   # TypeScript 타입 정의
-├── utils/                   # 유틸리티 함수
-├── schemas/                 # Zod 스키마 (폼 검증)
-├── layouts/                 # 재사용 가능한 레이아웃
-└── lib/                     # 라이브러리 통합 (Google Analytics, Emotion 레지스트리)
+├── apis/instance/        # Axios 인스턴스, 세션 만료 처리
+├── app/                  # 라우트 (페이지 전용 로직은 *.hook.ts로 같은 폴더에 둠)
+│   ├── form/             # 원서 작성 단계별 화면 (ApplicantInformation, Grade, FinalSubmission 등)
+│   ├── management/       # 원서 관리
+│   ├── result/{first,final}/
+│   ├── enrollment/       # 입학 등록 서류 제출
+│   ├── notice/[id]/, faq/, fair/{student,teacher}/[id]/
+│   ├── login/, signup/, password/, withdrawal/
+│   ├── simulation/       # 성적 모의계산
+│   ├── tos/, privacy/, collection/   # 약관·개인정보 (챕터별 하위 폴더)
+│   ├── inspection/       # 점검 안내
+│   └── session/clear/    # 토큰 쿠키 삭제 Route Handler
+├── components/           # 도메인별 컴포넌트 (common, form, main, mobile, result, management, ...)
+├── constants/
+│   ├── common/constants.ts
+│   └── form/{constants,data}.ts   # 과목 목록, 자격증 목록 등
+├── hooks/                # 앱 전용 훅 (index.ts 배럴, default export)
+├── layouts/              # AppLayout, FormLayout
+├── lib/                  # GoogleAnalytics, MainBackgroundPreload, Emotion registry
+├── schemas/              # Zod 스키마 (Applicant/Education/Guardian/Introduction)
+├── services/{도메인}/    # api.ts, queries.ts, mutations.ts
+├── stores/               # Jotai atom (index.ts 배럴). entrollment/는 실제 디렉토리명(오타 유지)
+├── types/{도메인}/       # client.ts / remote.ts
+└── utils/                # 포맷터, useFormStep, profileStorage 등 (index.ts 배럴)
 ```
 
-## AI 에이전트 안내
+## 작업 규칙
 
-### 작업 시 주의사항
+### API / React Query
 
-**절대 금지**:
+`services/{도메인}/api.ts`에 `maru` 호출 함수를, `queries.ts`/`mutations.ts`에 훅을 둡니다. 쿼리 키는 `KEY` 상수를 사용합니다.
 
-- 환경 변수 검증 없이 API 엔드포인트 변경 금지
-- `middleware.ts`의 점검 시간대 로직 수정 시 `SCHEDULE` 상수 동기화 필수
-- 토큰 갱신 로직 변경 (`instance.ts` 인터셉터) 시 테스트 필수
+```typescript
+// services/notice/api.ts
+export const getNoticeDetail = async (id: number) => {
+  const { data } = await maru.get<NoticeDetailRes>(`/notices/${id}`);
 
-**필수 확인**:
+  return data;
+};
 
-- 지원 서류 작성 페이지: 폼 상태 저장(`useSaveForm`)과 제출(`useExportForm`) 분리 확인
-- 합격 결과 페이지: 합격자만 접근 가능하도록 `usePageAccessGuard` 사용 여부 확인
-- 입학 등록: 최종 합격 발표 이후에만 접근 가능하도록 일정 검증 확인
+// services/notice/queries.ts
+export const useNoticeDetailQuery = (id: number) => {
+  const { data, ...restQuery } = useQuery({
+    queryKey: [KEY.NOTICE_DETAIL, id],
+    queryFn: () => getNoticeDetail(id),
+    retry: false,
+  });
 
-### 라우팅 구조
+  return { data: data?.data, ...restQuery };
+};
+```
 
-모든 경로는 `src/constants/common/constants.ts`의 `ROUTES`에 정의됩니다.
+- 훅은 `data`를 언래핑하고 mutation은 `{ xxxMutate, ...restMutation }` 형태로 반환합니다.
+- mutation 에러는 보통 `useApiError()`의 `handleError`로 토스트 처리합니다 (500이면 throw).
+- 사용자별 데이터 쿼리 키를 추가하면 `USER_SCOPED_KEYS`에도 넣어야 세션 만료 시 캐시가 제거됩니다.
 
-| 경로            | 기능           | 인증 필요 | 접근 제한     |
-| --------------- | -------------- | --------- | ------------- |
-| `/`             | 메인 대시보드  | X         | X             |
-| `/form`         | 지원 서류 작성 | O         | 지원 기간 내  |
-| `/management`   | 지원 상태 관리 | O         | X             |
-| `/result/first` | 1차 합격 결과  | O         | 1차 발표 후   |
-| `/result/final` | 최종 합격 결과 | O         | 최종 발표 후  |
-| `/enrollment`   | 입학 등록      | O         | 최종 합격자만 |
-| `/notice`       | 공지사항       | X         | X             |
-| `/faq`          | FAQ            | X         | X             |
-| `/fair`         | 학교 박람회    | X         | X             |
-| `/login`        | 로그인         | X         | 미인증자만    |
-| `/signup`       | 회원가입       | X         | 미인증자만    |
-| `/inspection`   | 시스템 점검    | X         | 점검 시간대만 |
+### 인증 (HttpOnly 쿠키)
 
-### 인증 흐름
+- 토큰은 백엔드가 설정하는 HttpOnly 쿠키(`accessToken`, `refreshToken`)에 있으며 클라이언트 JS에서 읽거나 저장하지 않습니다. localStorage 토큰/Authorization 헤더 코드는 없습니다.
+- 로그인 여부는 `@maru/hooks`의 `useAuthState()`(`isLoggedIn`, `setIsLoggedIn`)로 판단하며, 초기값은 `layout.tsx`가 쿠키 존재 여부로 넘깁니다.
+- 401 응답 → `PATCH /auth`로 재발급 후 재시도(동시 요청은 큐잉). 로그인·회원가입·인증번호 등은 `REFRESH_EXCLUDED_REQUESTS`로 제외됩니다.
+- 재발급이 4xx로 실패하면 `clearStaleSession()`(`POST /session/clear`)으로 쿠키를 지우고 `SESSION_EXPIRED_EVENT`를 발행합니다. `Provider`가 이를 받아 로그아웃 상태로 전환하고 `USER_SCOPED_KEYS` 쿼리를 제거하며, 가드 훅은 로그인 모달을 띄웁니다(`useSessionExpired`).
+- 로그인 성공 시 이전 계정 상태가 남지 않도록 `window.location`으로 페이지를 새로 엽니다 (`services/auth/mutations.ts`).
 
-**토큰 관리**:
+### 미들웨어 / 보안
 
-JWT 기반 인증. 상세 흐름은 `src/apis/instance/instance.ts`와 `src/apis/storage/storage.ts`를 참고하세요.
+- `middleware.ts`는 점검 리다이렉트를 하지 않습니다. 교차 출처 변경 요청 차단만 담당합니다.
+- `isCrossOriginMutation`은 반드시 `@maru/utils/functions/isCrossOriginMutation`에서 deep import합니다. 배럴(`@maru/utils`)을 쓰면 edge 미들웨어 번들에 emotion 등이 딸려 들어옵니다.
+- 새 같은 출처 전용 Route Handler를 만들면 `config.matcher`에 추가하세요.
 
-**요청 권한 확인**:
+### 일정 / 접근 제어
 
-- 페이지 진입 시 `useLoginGuard()` 훅으로 로그인 상태 확인
-- 특정 페이지는 `usePageAccessGuard()` 훅으로 추가 권한 검증
+- 일정은 상수가 아니라 API(`GET /schedules/current`)에서 옵니다. `useSchedule()`은 `원서_접수`, `일차_합격_발표`, `최종_합격_발표`, `입학_등록`, `점검_시작` 등 한글 키의 `Dayjs` 객체를 반환하고, 데이터가 없으면 `ScheduleUnavailableError`를 throw합니다.
+- 점검 시간 리다이렉트는 `Provider.tsx`의 `ScheduleGate`가 `점검_시작`~`점검_끝` 기준으로 `/inspection` ↔ `/` 간에 처리합니다.
+- 기간 제한 페이지는 `usePageAccessGuard`를 사용합니다 (로그인 확인 + 기간 외 안내 모달). 로그인만 필요하면 `useLoginGuard()`.
 
-### 지원 서류 작성
+```typescript
+const schedule = useSchedule();
+usePageAccessGuard({
+  period: { start: schedule.일차_합격_발표, end: schedule.이차_면접 },
+  title: '1차 합격 발표 기간이 아닙니다',
+  content:
+    '1차 합격 발표 기간에만 확인이 가능합니다.\n1차 합격 발표 기간까지 조금만 기다려 주세요.',
+});
+```
 
-**흐름**:
+| 페이지          | 허용 기간                                                                  |
+| --------------- | -------------------------------------------------------------------------- |
+| `/form`         | `원서_접수` ~ `원서_접수_마감` (현재 `bypassPeriod: true`로 우회 중, TODO) |
+| `/management`   | `원서_접수` ~ `입학_등록_마감`                                             |
+| `/result/first` | `일차_합격_발표` ~ `이차_면접`                                             |
+| `/result/final` | `최종_합격_발표` ~ `입학_등록`                                             |
+| `/enrollment`   | `입학_등록` ~ `입학_등록_마감`                                             |
+| `/withdrawal`   | 로그인만 필요 (`useLoginGuard`)                                            |
 
-1. 학생이 지원 서류 페이지(`/form`)에 진입
-2. `form/page.tsx`가 `FormWrapper` 컴포넌트를 렌더링
-3. `FormStatusManager`가 현재 작성 상태(Type → Applicant → Education → Grade → Guardian → Introduction)를 관리
-4. 각 섹션에서 `useSaveForm` 훅으로 임시 저장
-5. 모든 섹션 작성 후 `useExportForm` 훅으로 최종 제출
+### 원서 작성 흐름
 
-**주요 파일**:
+- `app/form/page.tsx`가 `formStepAtom` 값(`지원자정보` → `보호자정보` → `출신학교및학력` → `전형선택` → `성적입력` → `자기소개서` → `초안작성완료` → `초안제출완료` → `최종제출` → `최종제출완료`)에 따라 `SwitchCase`로 화면을 전환합니다.
+- `components/common/FormWrapper`의 `FormStatusManager`는 서버 원서 상태로 단계를 맞추고, `SaveFormManager`는 임시저장 데이터를 `formAtom` 등에 한 번 복원합니다.
+- 단계 이동 시 `utils/formStep.ts`의 `useFormStep().run({ schema, formData, nextStep, setErrors })`가 Zod 검증 → 단계 변경 → 임시저장을 처리합니다.
+- `useSaveFormMutation`은 `lastSavedFormAtom`과 비교해 바뀐 경우에만 전송하고, `scope: { id: KEY.SAVE_FORM }`으로 요청을 직렬화합니다.
+- 제출: `useSubmitDraftFormMutation`(초안) → `useUploadFormMutation`/`useSubmitFinalFormMutation`(최종). PDF는 `useExportFormMutation`/`useExportReceiptMutation`으로 받습니다.
+- 증명사진 업로드 정보는 `utils/profileStorage.ts`가 localStorage에 계정(owner)별로 저장합니다.
+- 성적 계산은 `hooks/useGradeCaculation.ts`(오타 유지), 모의계산 UI는 `components/form/Calculators/`.
 
-- `src/app/form/page.tsx`: 지원 서류 메인 페이지
-- `src/components/form/FormWrapper/FormWrapper.tsx`: 폼 레이아웃
-- `src/services/form/`: 지원 서류 API 호출
-- `src/schemas/form/`: Zod 검증 스키마
+### Jotai
 
-### 성적 계산
+atom은 `src/stores`에 정의하고 `@/stores`에서 import합니다. 쓰기만 할 때는 `useSetAtom`을 사용합니다.
 
-**개요**:
+### 모바일
 
-- `src/hooks/useGradeCaculation.ts`: 고등학교 성적, 검정고시, 해외 성적 계산 로직
-- `src/components/form/Calculators/`: 학생용 계산기 UI
+`components/common/MobileProvider`가 `isMobileDevice()`면 `components/mobile`의 별도 화면(`stepAtom`: LOGIN/MAIN/…)을 렌더링합니다. 데스크톱과 모바일 문구·로직이 분리되어 있으므로 안내 문구 수정 시 두 곳을 모두 확인하세요 (예: `MobileMain.tsx`).
 
-**주의**:
+### 기타
 
-- 성적 계산 알고리즘은 교육청 기준에 따라 변경될 수 있으므로 상수로 정의된 가중치 확인 필수
-- 검정고시 점수 변환 공식 확인 필수
+- 주소 검색: `components/form/FindAddressModal`에서 `react-daum-postcode`를 쓰며 `scriptUrl`은 `https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js`입니다.
+- 이미지 `remotePatterns`는 `NEXT_PUBLIC_BASE_URL` 호스트만 허용됩니다.
 
-### 테스트
+## 환경 변수
 
-**개발 서버**:
+| 이름                                  | 사용처                                                        |
+| ------------------------------------- | ------------------------------------------------------------- |
+| `NEXT_PUBLIC_BASE_URL`                | `next.config.js` 백엔드 rewrite 대상, 이미지 허용 호스트      |
+| `NEXT_PUBLIC_GOOGLE_ANALYTICS`        | `layout.tsx` GA ID (없으면 GA 미로드)                         |
+| `NEXT_PUBLIC_TEST_ENABLED`            | `FLAG.테스트_진행` (`'true'`일 때 활성)                       |
+| `NEXT_PUBLIC_ADMISSION_PHONE_NUMBERS` | 입학담당관 번호, 쉼표 구분 (기본값 `051-970-1792`)            |
+| `NEXT_PUBLIC_ADMISSION_GUIDELINES`    | 입학 요강 링크 (`GuidelineBox`, `FirstResultContent.hook.ts`) |
+
+## 스크립트 / 검증
 
 ```bash
-pnpm dev
+pnpm --filter user dev           # next dev
+pnpm --filter user build
+pnpm --filter user start         # next start -p 3000
+pnpm --filter user lint          # next lint (경고 허용)
+pnpm --filter user check-types   # tsc --noEmit
 ```
 
-**타입 검사**:
+테스트 러너는 없습니다. 변경 후 `.claude/hooks/verify.sh`(변경된 앱의 lint + check-types, `--build`로 빌드 포함)로 검증합니다.
 
-```bash
-pnpm check-types
-```
+## 의존성
 
-**빌드**:
-
-```bash
-pnpm build
-pnpm start
-```
-
-**린트**:
-
-```bash
-pnpm lint
-```
-
-**포매팅**:
-
-```bash
-pnpm format
-```
-
-### 의존성
-
-#### 주요 라이브러리
-
-| 라이브러리                          | 버전     | 용도                 |
-| ----------------------------------- | -------- | -------------------- |
-| `next`                              | ^14.0.0  | React 프레임워크     |
-| `react`                             | ^18.2.0  | UI 라이브러리        |
-| `axios`                             | ^1.7.9   | HTTP 클라이언트      |
-| `@tanstack/react-query`             | ^5.66.0  | 서버 상태 관리       |
-| `jotai`                             | ^2.20.3  | 클라이언트 상태 관리 |
-| `@emotion/react`, `@emotion/styled` | ^11.14.x | CSS-in-JS            |
-| `dayjs`                             | ^1.11.13 | 날짜 처리            |
-| `zod`                               | ^3.24.2  | 데이터 스키마 검증   |
-| `jwt-decode`                        | ^4.0.0   | JWT 토큰 파싱        |
-
-#### 워크스페이스 패키지
-
-모든 내부 패키지는 workspace 프로토콜로 관리됩니다:
-
-| 패키지                | 용도               |
-| --------------------- | ------------------ |
-| `@maru/design-system` | 글로벌 스타일      |
-| `@maru/ui`            | 재사용 UI 컴포넌트 |
-| `@maru/hooks`         | 공유 커스텀 훅     |
-| `@maru/icon`          | 아이콘 세트        |
-| `@maru/utils`         | 유틸리티 함수      |
-| `@maru/eslint-config` | ESLint 설정        |
-| `@maru/tsconfig`      | TypeScript 설정    |
-
-#### 외부 UI 라이브러리
-
-| 라이브러리                                     | 용도                 |
-| ---------------------------------------------- | -------------------- |
-| `@toss/react`                                  | 토스 React 유틸      |
-| `@toss/use-overlay`                            | 모달/오버레이 관리   |
-| `@suspensive/react`, `@suspensive/react-query` | Suspense 향상        |
-| `react-daum-postcode`                          | 주소 검색 (Daum API) |
-| `smartcrop`                                    | 이미지 크롭          |
-
-## 에이전트 라우팅
-
-### 형식 수정 및 UI 변경
-
-**대상**: `executor` 또는 `designer`
-
-- 페이지 레이아웃 변경
-- 컴포넌트 스타일 수정
-- 마크업 재구성
-
-### 지원 서류/결과 로직 수정
-
-**대상**: `executor` 또는 `deep-executor`
-
-- 지원 서류 필드 추가/삭제
-- 성적 계산 알고리즘 변경
-- 폼 검증 규칙 수정
-
-### 인증/토큰 흐름 변경
-
-**대상**: `security-reviewer` + `executor`
-
-- 토큰 관리 로직 변경
-- 인증 미들웨어 수정
-- API 인터셉터 변경
-
-### 일정 기반 접근 제어 추가
-
-**대상**: `executor` + `test-engineer`
-
-- `SCHEDULE` 상수 추가
-- `middleware.ts` 또는 `usePageAccessGuard` 수정
-- 테스트 케이스 작성
-
-### 새 서비스/API 통합
-
-**대상**: `executor` + `document-specialist`
-
-- `src/services/` 하위에 새 서비스 생성
-- API 호출 패턴 작성 및 검증
-- 에러 처리 추가
-
-### 성능 최적화
-
-**대상**: `quality-reviewer`
-
-- 쿼리 캐싱 전략 검토 (`useQuery` 설정)
-- 컴포넌트 렌더링 최적화
-- 번들 사이즈 분석
-
-### 모바일 호환성
-
-**대상**: `qa-tester` 또는 `designer`
-
-- 반응형 레이아웃 검증
-- 모바일 전용 컴포넌트 테스트
-- 터치 인터랙션 검증
+- 워크스페이스: `@maru/design-system`, `@maru/ui`, `@maru/hooks`, `@maru/icon`, `@maru/utils` (모두 `transpilePackages`에 등록)
+- 주요 외부: `next` ^14.2.35, `@tanstack/react-query` (+ devtools), `jotai`, `axios`, `@emotion/react`·`@emotion/styled`, `dayjs`, `zod`, `@toss/react`(`SwitchCase` 등), `@toss/use-overlay`(모달), `react-daum-postcode`, `smartcrop`(증명사진 크롭)
+- `jwt-decode`는 `package.json`에 선언돼 있지만 `src`에서 사용하지 않습니다.

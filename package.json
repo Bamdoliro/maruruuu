@@ -11,6 +11,7 @@
     "dev": "turbo run dev --filter=./apps/**",
     "start": "turbo run start --filter=./apps/**",
     "lint": "turbo run lint",
+    "check-types": "turbo run check-types",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "prepare": "husky"
   },
