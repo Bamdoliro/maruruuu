@@ -1,5 +1,4 @@
 export { userAtom } from './user/user';
-export { entrollmentDocumentAtom } from './entrollment/entrollmentDocument';
 
 export { formAtom } from './form/form';
 
