@@ -1,10 +1,9 @@
 'use client';
 
-import RegistartonTable from '@/components/registration/RegistrationTable/RegistrationTable';
 import AppLayout from '@/layouts/AppLayout';
-import { Column, Loader, Text } from '@maru/ui';
+import { color } from '@maru/design-system';
+import { Text } from '@maru/ui';
 import { flex } from '@maru/utils';
-import { Suspense } from 'react';
 import styled from '@emotion/styled';
 
 const RegistrationPage = () => {
@@ -12,11 +11,10 @@ const RegistrationPage = () => {
     <AppLayout>
       <StyledRegistartionPage>
         <Text fontType="H1">입학 등록원 관리</Text>
-        <Column gap={36}>
-          <Suspense fallback={<Loader />}>
-            <RegistartonTable />
-          </Suspense>
-        </Column>
+        <Text fontType="p2" color={color.gray600}>
+          입학 등록원은 온라인으로 제출받지 않습니다. 수기 작성한 원본을 신입생 예비
+          소집일에 제출받습니다.
+        </Text>
       </StyledRegistartionPage>
     </AppLayout>
   );

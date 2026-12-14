@@ -16,7 +16,6 @@ export const KEY = {
   NOTICE_DETAIL: 'useNoticeDetail',
   FAQ_LIST: 'useFaqList',
   FAQ_DETAIL: 'useFaqDetail',
-  REGISTRATION_LIST: 'useRegistrationList',
   FORM_EXPORT_SCORE_EXCEL: 'useFormExportScoreExcel',
   MESSAGE_RECIPIENT_LIST: 'useMessageRecipientList',
   SCHEDULE: 'useSchedule',
