@@ -1,6 +1,6 @@
 # user
 
-부산소프트웨어마이스터고등학교 입학전형 시스템의 학생용 Next.js 14(App Router) 앱입니다. 원서 작성·제출, 1차/최종 합격 결과 확인, 입학 등록 서류 제출, 공지사항/FAQ, 입학설명회 신청, 성적 모의계산을 제공합니다.
+부산소프트웨어마이스터고등학교 입학전형 시스템의 학생용 Next.js 14(App Router) 앱입니다. 원서 작성·제출, 1차/최종 합격 결과 확인, 입학 등록 안내(온라인 제출 없음), 공지사항/FAQ, 입학설명회 신청, 성적 모의계산을 제공합니다.
 
 ## 주요 파일
 
@@ -27,7 +27,7 @@ src/
 │   ├── form/             # 원서 작성 단계별 화면 (ApplicantInformation, Grade, FinalSubmission 등)
 │   ├── management/       # 원서 관리
 │   ├── result/{first,final}/
-│   ├── enrollment/       # 입학 등록 서류 제출
+│   ├── enrollment/       # 입학 등록 안내 (원본은 예비 소집일 제출, 온라인 제출 없음)
 │   ├── notice/[id]/, faq/, fair/{student,teacher}/[id]/
 │   ├── login/, signup/, password/, withdrawal/
 │   ├── simulation/       # 성적 모의계산
@@ -43,7 +43,7 @@ src/
 ├── lib/                  # GoogleAnalytics, MainBackgroundPreload, Emotion registry
 ├── schemas/              # Zod 스키마 (Applicant/Education/Guardian/Introduction)
 ├── services/{도메인}/    # api.ts, queries.ts, mutations.ts
-├── stores/               # Jotai atom (index.ts 배럴). entrollment/는 실제 디렉토리명(오타 유지)
+├── stores/               # Jotai atom (index.ts 배럴)
 ├── types/{도메인}/       # client.ts / remote.ts
 └── utils/                # 포맷터, useFormStep, profileStorage 등 (index.ts 배럴)
 ```
