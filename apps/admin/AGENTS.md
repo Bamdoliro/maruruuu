@@ -57,7 +57,7 @@ src/
 | `/faq`, `/faq/create`, `/faq/[id]`, `/faq/edit/[id]`             | 자주 묻는 질문   | FAQ CRUD                      |
 | `/message`                                                       | 단체 메시지 발송 | 상태/전형/전체 대상 메시지    |
 | `/fair`, `/fair/create`, `/fair/[id]`                            | 입학 설명회 관리 | 설명회 목록/생성/상세(신청자) |
-| `/registration`                                                  | 입학 등록원      | 등록 현황                     |
+| `/registration`                                                  | 입학 등록원      | 안내 문구 (온라인 제출 없음)  |
 | `/analysis`                                                      | 분석             | 지원자 통계                   |
 | `/schedule`                                                      | 일정 관리        | 전형 일정 조회/수정           |
 
@@ -65,20 +65,19 @@ src/
 
 ### 서비스 (`src/services`)
 
-| 모듈            | api.ts 함수                                                                                                                                                                                                                                                                                   |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `admin/`        | `getAdmin`                                                                                                                                                                                                                                                                                    |
-| `auth/`         | `postLoginAdmin`, `deleteLogoutAdmin`                                                                                                                                                                                                                                                         |
-| `form/`         | `getFormList`, `getFormDetail`, `getSecondScoreFormat`, `patchSecondScoreFormat`, `patchSecondRoundResult`, `patchSecondRoundResultAuto`, `patchReceiveStatus`, `getExportExcel`, `getExportScoreExcel`, `getFormUrl`, `getMergedFormPdf`, `getAllAdmissionTicket`, `getApplicationFormExcel` |
-| `notice/`       | `getNoticeList`, `getNoticeDetail`, `postNotice`, `putNotice`, `deleteNotice`, `postNoticeFile`, `putNoticeFileUrl`                                                                                                                                                                           |
-| `faq/`          | `getFaqList`, `getFaqDetail`, `postFaq`, `putFaq`, `deleteFaq`                                                                                                                                                                                                                                |
-| `fair/`         | `getFairList`, `getFairDetail`, `getFairExportExcel`, `postFairReq` (수정/삭제 API 없음)                                                                                                                                                                                                      |
-| `message/`      | `postMessageByStatus`, `postMessageByType`, `postMessageToAll`, `getMessageRecipientList`                                                                                                                                                                                                     |
-| `analysis/`     | `getApplicantCountList`, `getGradeDistributionList`, `getGenderRatioList`, `getGraduatedSchoolList`                                                                                                                                                                                           |
-| `registration/` | `getRegistrationList`                                                                                                                                                                                                                                                                         |
-| `schedule/`     | `getCurrentSchedule`, `putCurrentSchedule`                                                                                                                                                                                                                                                    |
+| 모듈        | api.ts 함수                                                                                                                                                                                                                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin/`    | `getAdmin`                                                                                                                                                                                                                                                                                    |
+| `auth/`     | `postLoginAdmin`, `deleteLogoutAdmin`                                                                                                                                                                                                                                                         |
+| `form/`     | `getFormList`, `getFormDetail`, `getSecondScoreFormat`, `patchSecondScoreFormat`, `patchSecondRoundResult`, `patchSecondRoundResultAuto`, `patchReceiveStatus`, `getExportExcel`, `getExportScoreExcel`, `getFormUrl`, `getMergedFormPdf`, `getAllAdmissionTicket`, `getApplicationFormExcel` |
+| `notice/`   | `getNoticeList`, `getNoticeDetail`, `postNotice`, `putNotice`, `deleteNotice`, `postNoticeFile`, `putNoticeFileUrl`                                                                                                                                                                           |
+| `faq/`      | `getFaqList`, `getFaqDetail`, `postFaq`, `putFaq`, `deleteFaq`                                                                                                                                                                                                                                |
+| `fair/`     | `getFairList`, `getFairDetail`, `getFairExportExcel`, `postFairReq` (수정/삭제 API 없음)                                                                                                                                                                                                      |
+| `message/`  | `postMessageByStatus`, `postMessageByType`, `postMessageToAll`, `getMessageRecipientList`                                                                                                                                                                                                     |
+| `analysis/` | `getApplicantCountList`, `getGradeDistributionList`, `getGenderRatioList`, `getGraduatedSchoolList`                                                                                                                                                                                           |
+| `schedule/` | `getCurrentSchedule`, `putCurrentSchedule`                                                                                                                                                                                                                                                    |
 
-`admin/`, `analysis/`, `registration/`은 `queries.ts`만, `auth/`는 `mutations.ts`만 있습니다.
+`admin/`, `analysis/`는 `queries.ts`만, `auth/`는 `mutations.ts`만 있습니다.
 
 ### 전역 상태 (`src/store`)
 
